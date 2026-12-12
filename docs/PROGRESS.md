@@ -13,7 +13,7 @@ and deviations: `docs/DECISIONS.md`.
 ## Git layout
 - `main`: phase 1 only. Nothing is merged to main without Sparsh's review.
 - `claude/backend`: integration branch. Everything tested lands here first.
-- `wt/domain`, `wt/mapping`, `wt/import`: subagent branches in local worktrees at
+- `wt/rest`, `wt/connector` (active; `wt/domain`, `wt/mapping`, `wt/import` merged): subagent branches in local worktrees at
   `/home/user/wt-*`. Subagents cannot push (permission system), so their WIP is local only
   until merged; the main session merges and pushes `claude/backend` after each one finishes.
 - Commit messages carry no attribution trailers (Sparsh's settings).
@@ -27,10 +27,10 @@ and deviations: `docs/DECISIONS.md`.
 | 7 Operations: deploy/health/backup workflows, custom domain | Done (untested on GitHub; needs secrets) | claude/backend |
 | 2 Domain core (db/, validate, priority, audit, locking) | Done, merged | claude/backend |
 | 4a Mapping (src/mapping/*, config tunables) | Done, merged; D9 fix applied | claude/backend |
-| 3 Notion import script | In progress (subagent) | wt/import |
+| 3 Notion import script | Done, merged (live Notion API call unverified: network can't reach it) | claude/backend |
 | 5 research: OAuth provider + MCP library choice | Done | docs/research/ |
-| 4b REST `/v1/pull`, `/v1/complete`, docs/API.md | Not started (needs 2 + 4a merged) | |
-| 5 Connector: OAuth + MCP tools + docs/CONNECTOR.md | Not started (needs 2 merged + research) | |
+| 4b REST `/v1/pull`, `/v1/complete`, docs/API.md | In progress (subagent) | wt/rest |
+| 5 Connector: OAuth + MCP tools + docs/CONNECTOR.md | In progress (subagent) | wt/connector |
 | 6 Docs: SETUP, SHORTCUTS, UPDATER | Not started | |
 | 7b README (rotation, restore, free limits, risks) | Not started | |
 | Final: security review, local end-to-end run | Not started | |
