@@ -1,0 +1,62 @@
+name: backup
+
+on:
+  schedule:
+    # Nightly at 08:41 UTC (02:41 Central standard time).
+    - cron: "41 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+    steps:
+      # Refuse to run without encryption: a plaintext export must never be uploaded.
+      - name: Check configuration
+        run: |
+          missing=""
+          [ -z "$CLOUDFLARE_API_TOKEN" ] && missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -z "$CLOUDFLARE_ACCOUNT_ID" ] && missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          [ -z "$BACKUP_AGE_RECIPIENT" ] && missing="$missing BACKUP_AGE_RECIPIENT"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing configuration:$missing"
+            exit 1
+          fi
+          case "$BACKUP_AGE_RECIPIENT" in
+            age1*) ;;
+            *) echo "::error::BACKUP_AGE_RECIPIENT is not an age public key (age1...)"; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install age
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+
+      - name: Export and encrypt
+        run: |
+          umask 077
+          stamp=$(date -u +%Y%m%dT%H%M%SZ)
+          mkdir -p out
+          npx wrangler d1 export tasks-bridge --remote --output "$RUNNER_TEMP/plain.sql"
+          age -r "$BACKUP_AGE_RECIPIENT" -o "out/tasks-bridge-${stamp}.sql.age" "$RUNNER_TEMP/plain.sql"
+          shred -u "$RUNNER_TEMP/plain.sql" || rm -f "$RUNNER_TEMP/plain.sql"
+          ls -l out
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tasks-bridge-backup-${{ env.STAMP }}
+          path: out/*.sql.age
+          retention-days: 30
+          if-no-files-found: error

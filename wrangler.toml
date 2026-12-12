@@ -2,6 +2,13 @@ name = "tasks-bridge"
 main = "src/index.ts"
 compatibility_date = "2025-09-01"
 
+# Serve only on the custom domain. Wrangler creates the DNS record for tasks.hutlab.dev
+# and nothing else; the apex hutlab.dev is untouched. The workers.dev address and preview
+# URLs are disabled so the Worker has exactly one public hostname.
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "tasks.hutlab.dev", custom_domain = true }]
+
 # Placeholder until the D1 database exists. Replace with the real id from
 # `wrangler d1 create tasks-bridge` (see docs/SETUP.md, added in phase 6).
 [[d1_databases]]

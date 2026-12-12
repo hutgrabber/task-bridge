@@ -1,0 +1,51 @@
+name: health
+
+on:
+  schedule:
+    # Daily at 14:17 UTC (08:17 Central standard time). Jittered minute on purpose.
+    - cron: "17 14 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE_TITLE: tasks-bridge health check failing
+    steps:
+      - name: Check /v1/health
+        id: health
+        run: |
+          code=$(curl -sS --max-time 15 -o body.json -w '%{http_code}' https://tasks.hutlab.dev/v1/health || echo "000")
+          if [ "$code" = "200" ] && jq -e '.ok == true and .db == "reachable"' body.json >/dev/null 2>&1; then
+            echo "healthy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "healthy=false" >> "$GITHUB_OUTPUT"
+            echo "status=$code" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update the failure issue
+        if: steps.health.outputs.healthy == 'false'
+        run: |
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          msg="Health check failed at $(date -u +%Y-%m-%dT%H:%M:%SZ), HTTP status ${{ steps.health.outputs.status }}. Run: ${run_url}"
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$ISSUE_TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$msg"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" --body "$msg"
+          fi
+          exit 1
+
+      - name: Close the failure issue after recovery
+        if: steps.health.outputs.healthy == 'true'
+        run: |
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$ISSUE_TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue close "$existing" --repo "$GITHUB_REPOSITORY" --comment "Health check passing again at $(date -u +%Y-%m-%dT%H:%M:%SZ)."
+          fi
