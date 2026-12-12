@@ -289,7 +289,7 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
     "get_task",
     {
       title: "Get task",
-      description: "Get one full task by id or by seq (exactly one), with its last 10 audit events. Returns { task, events }.",
+      description: "Get one full task by id or by seq (exactly one), with its last 10 audit events (newest first). Returns { task, events }.",
       inputSchema: getInput,
       annotations: READ,
     },
