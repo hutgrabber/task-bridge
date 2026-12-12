@@ -44,8 +44,8 @@ describe("/v1/* authentication", () => {
     expect(await json(res)).toEqual({ ok: false, error: "unauthorized" });
   });
 
-  it("passes the auth check with the right token and then reports not_found", async () => {
-    const res = await SELF.fetch("https://tasks.example.test/v1/pull", {
+  it("passes the auth check with the right token and then reports not_found for an unknown path", async () => {
+    const res = await SELF.fetch("https://tasks.example.test/v1/nope", {
       headers: { Authorization: `Bearer ${TOKEN}` },
     });
     expect(res.status).toBe(404);
