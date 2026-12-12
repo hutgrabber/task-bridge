@@ -131,3 +131,21 @@ describe("parsing caller input", () => {
     expect(normalizeDateInput("nope", TZ)).toBeNull();
   });
 });
+
+import { effectiveDueInstant } from "../src/time";
+
+describe("effectiveDueInstant", () => {
+  it("uses the stored instant for timed deadlines", () => {
+    expect(effectiveDueInstant("2026-12-02T09:00:00-06:00", true, TZ)?.toISOString()).toBe("2026-12-02T15:00:00.000Z");
+  });
+
+  it("uses the end of the local day for date-only deadlines", () => {
+    expect(effectiveDueInstant("2026-12-02", false, TZ)?.toISOString()).toBe("2026-12-03T05:59:59.000Z");
+    expect(effectiveDueInstant("2026-07-02", false, TZ)?.toISOString()).toBe("2026-07-03T04:59:59.000Z");
+  });
+
+  it("returns null for missing or malformed values", () => {
+    expect(effectiveDueInstant(null, false, TZ)).toBeNull();
+    expect(effectiveDueInstant("2026-02-30", false, TZ)).toBeNull();
+  });
+});

@@ -232,3 +232,19 @@ export function normalizeDateInput(
   if (parsed.kind === "date") return { value: parsed.date, hasTime: false };
   return { value: toZonedIso(parsed.instant, timeZone), hasTime: true };
 }
+
+/**
+ * The instant a deadline falls due, used by every "due within N hours" and "overdue" rule
+ * (needs_attention, the Urgent tag, priority hints) so they all agree.
+ * - Timed: the stored instant.
+ * - Date-only: 23:59:59 local time on that date (a deadline of "Friday" is met until Friday ends).
+ * Returns null when there is no deadline or the value is malformed.
+ */
+export function effectiveDueInstant(dueAt: string | null, hasTime: boolean, timeZone: string): Date | null {
+  if (dueAt === null) return null;
+  if (hasTime) return parseDateTime(dueAt, timeZone);
+  const p = parseDateOnly(dueAt);
+  if (!p) return null;
+  const start = zonedWallTimeToInstant(p.year, p.month, p.day, 23, 59, timeZone);
+  return new Date(start.getTime() + 59 * 1000);
+}
