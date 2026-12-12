@@ -33,7 +33,8 @@ and deviations: `docs/DECISIONS.md`.
 | 5 Connector: OAuth + MCP tools + docs/CONNECTOR.md | In progress (subagent) | wt/connector |
 | 6 Docs: SETUP, SHORTCUTS, UPDATER | In progress (subagent) | wt/docs |
 | 7b README (rotation, restore, free limits, risks) | In progress (subagent) | wt/docs |
-| Final: security review, local end-to-end run | Not started | |
+| Final: local end-to-end run | REST verified with wrangler dev (smoke, pull, complete x2); connector pending | |
+| Final: security review | Not started | |
 
 ## Resume checklist
 1. `cd /home/user/task-bridge` (if missing: clone `hutgrabber/task-bridge`, checkout `claude/backend`,
