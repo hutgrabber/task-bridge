@@ -129,3 +129,27 @@ the required library supports nothing else. Task data stays in D1.
 - Revoking all grants is a local script (`scripts/revoke-grants.sh`, Wrangler KV commands), not
   an HTTP endpoint, so no web credential can cut off the connector.
 - Access tokens 1 hour, refresh tokens 30 days (library defaults, rotating refresh tokens).
+
+### Connector: rejected sign-ins redirect with `access_denied`
+A GitHub account that is not `ALLOWED_GITHUB_USER_ID` (or any account while the variable is
+empty) is sent back to the client's redirect URI with `error=access_denied`, not shown a 403 page.
+Claude then reports a failed connection instead of leaving a dead browser tab. The check runs
+before `completeAuthorization`, so no code and no grant exist for that account.
+
+### Connector: upstream `state` is the library's transaction handle
+The GitHub `state` comes from the provider's `beginUpstream`/`finishUpstream` helpers: a random
+256-bit handle whose SHA-256 keys an AES-GCM-encrypted record in KV (`transaction:<hash>`,
+10-minute TTL), bound to a per-transaction browser cookie and deleted on first use. No
+`COOKIE_ENCRYPTION_KEY` is needed, so that secret from CLAUDE.md 5.3 is not used.
+
+### Connector: audit actor is `connector:<OAuth client id>`
+Client names are chosen by whoever registers, so the actor uses the server-generated client id.
+`list_tasks` returns `user_locked` in addition to the 6.1 field subset so Claude can see which
+tasks it may only flag or append to.
+
+### Connector: request body cap and consent page hardening
+`/mcp` rejects bodies over 64 KB (CLAUDE.md 8.11) with `bad_request` before the SDK parses them.
+The consent page sends `X-Frame-Options: DENY` and a restrictive Content-Security-Policy.
+
+### Connector: `get_task` events are newest first
+The domain's `listEvents` orders by id descending; the tool returns that order and says so.
