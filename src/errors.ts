@@ -42,3 +42,24 @@ export function jsonResponse(body: unknown, status = 200): Response {
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
   });
 }
+
+/**
+ * Thrown by db/ and domain/ code. REST and connector layers translate it into their
+ * own response format. `detail` follows the same rule as errorResponse: no task content,
+ * no secrets. It may name a field or a rule.
+ */
+export class DomainError extends Error {
+  readonly code: ErrorCode;
+  readonly detail: string;
+
+  constructor(code: ErrorCode, detail: string) {
+    super(`${code}: ${detail}`);
+    this.name = "DomainError";
+    this.code = code;
+    this.detail = detail;
+  }
+}
+
+export function domainErrorResponse(err: DomainError): Response {
+  return errorResponse(err.code, err.detail);
+}
