@@ -17,5 +17,19 @@ database_name = "tasks-bridge"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
+# OAuth clients, grants, tokens and pending sign-ins for the connector (decision D10: the OAuth
+# provider library only supports KV). Placeholder id: replace with the id printed by
+# `npx wrangler kv namespace create OAUTH_KV`. Revoke everything with scripts/revoke-grants.sh.
+[[kv_namespaces]]
+binding = "OAUTH_KV"
+id = "00000000000000000000000000000000"
+
+# Secrets (never in this file): BRIDGE_TOKEN, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET.
+# Set each with `npx wrangler secret put NAME` and type the value at the prompt.
 [vars]
 TIMEZONE = "America/Chicago"
+# The only GitHub account allowed to sign in to the connector: the NUMERIC user id, not the
+# username (usernames can change). Find it with:
+#   curl -s https://api.github.com/users/hutgrabber | jq .id
+# Empty rejects every sign-in (fail closed) until it is set.
+ALLOWED_GITHUB_USER_ID = ""

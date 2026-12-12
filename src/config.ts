@@ -1,3 +1,5 @@
+import type { OAuthHelpers } from "@cloudflare/workers-oauth-provider";
+
 /** Typed environment for the Worker. Secrets are declared here but never logged. */
 export interface Env {
   DB: D1Database;
@@ -7,7 +9,47 @@ export interface Env {
   TIMEZONE: string;
   /** Optional build identifier, set by the deploy workflow. */
   GIT_SHA?: string;
+  /** KV namespace for OAuth clients, grants, tokens and pending sign-ins (decision D10). */
+  OAUTH_KV: KVNamespace;
+  /** Worker secret: client id of the GitHub OAuth App used for connector sign-in (section 5.2). */
+  GITHUB_CLIENT_ID: string;
+  /** Worker secret: client secret of that GitHub OAuth App. */
+  GITHUB_CLIENT_SECRET: string;
+  /**
+   * Worker variable: the only GitHub account (numeric user id, as a string) allowed to sign in.
+   * Empty or missing rejects everyone (fail closed).
+   */
+  ALLOWED_GITHUB_USER_ID?: string;
+  /** Injected by OAuthProvider into the default handler's env; absent elsewhere. */
+  OAUTH_PROVIDER?: OAuthHelpers;
 }
+
+/* ------------------------------------------------------------------ */
+/* Connector (phase 5)                                                 */
+/* ------------------------------------------------------------------ */
+
+/** The Worker's one public origin. The OAuth issuer and every endpoint URL derive from it. */
+export const PUBLIC_ORIGIN = "https://tasks.hutlab.dev";
+/**
+ * The protected resource. Must equal the URL entered in Claude exactly: every access token is
+ * bound to it, and a token issued for any other resource is rejected on /mcp.
+ */
+export const MCP_RESOURCE = `${PUBLIC_ORIGIN}/mcp`;
+/** Section 5.2 / decision D11: access tokens live 1 hour, refresh tokens 30 days. */
+export const ACCESS_TOKEN_TTL_SECONDS = 60 * 60;
+export const REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
+/** GitHub rejects API requests without a User-Agent. */
+export const GITHUB_USER_AGENT = "tasks-bridge";
+/**
+ * Decision D11: the only redirect URIs a dynamically registered client may use. Claude's web
+ * callback exactly, plus loopback addresses with an explicit port (Claude Code). Every entry of
+ * a registration must match one of these; one bad entry rejects the whole registration.
+ */
+export const ALLOWED_REDIRECT_URI_PATTERNS: readonly RegExp[] = [
+  /^https:\/\/claude\.ai\/api\/mcp\/auth_callback$/,
+  /^http:\/\/localhost:\d{1,5}\/[^\s#]*$/,
+  /^http:\/\/127\.0\.0\.1:\d{1,5}\/[^\s#]*$/,
+];
 
 export const DEFAULT_TIMEZONE = "America/Chicago";
 export const MAX_REQUEST_BODY_BYTES = 64 * 1024;

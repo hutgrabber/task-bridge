@@ -61,7 +61,8 @@ describe("routing", () => {
   });
 
   it("does not expose /mcp without authentication", async () => {
+    // Phase 5: /mcp sits behind the OAuth provider (test/connector/ covers it in depth).
     const res = await SELF.fetch("https://tasks.example.test/mcp", { method: "POST" });
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 });
