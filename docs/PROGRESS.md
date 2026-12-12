@@ -31,8 +31,8 @@ and deviations: `docs/DECISIONS.md`.
 | 5 research: OAuth provider + MCP library choice | Done | docs/research/ |
 | 4b REST `/v1/pull`, `/v1/complete`, docs/API.md | Done, merged | claude/backend |
 | 5 Connector: OAuth + MCP tools + docs/CONNECTOR.md | In progress (subagent) | wt/connector |
-| 6 Docs: SETUP, SHORTCUTS, UPDATER | In progress (subagent) | wt/docs |
-| 7b README (rotation, restore, free limits, risks) | In progress (subagent) | wt/docs |
+| 6 Docs: SETUP, SHORTCUTS, UPDATER | Merged; 8 "confirm against" marks to resolve after connector merge | claude/backend |
+| 7b README (rotation, restore, free limits, risks) | Merged (same) | claude/backend |
 | Final: local end-to-end run | REST verified with wrangler dev (smoke, pull, complete x2); connector pending | |
 | Final: security review | Not started | |
 
@@ -51,3 +51,8 @@ and deviations: `docs/DECISIONS.md`.
 - GitHub identity: commits are authored as `Claude <noreply@anthropic.com>` (container git config).
 - `wrangler.toml` `database_id` is a placeholder until `wrangler d1 create tasks-bridge`.
 - Deviations D2 (date-only storage), D3 (`requested_by_sparsh`), D9 (Urgent in rev), D10 (KV for OAuth), D11 (connector hardening) need review.
+- No lint step in CI (CLAUDE.md 11 asks for one). Typecheck is strict; no linter configured yet.
+- D5 consequence: the updater cannot close a user-locked canceled future event or autopaid bill; it
+  appends a note and sets needs_attention instead (docs/UPDATER.md follows this).
+- CLAUDE.md 6.3 mentions a "work calendar"; section 9 reads personal calendars only. UPDATER.md follows
+  section 9. Clarify whether a non-CrowdStrike work calendar exists.

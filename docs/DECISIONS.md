@@ -161,10 +161,10 @@ the required library supports nothing else. Task data stays in D1.
 - **Unverified:** the Notion endpoint (`POST /v1/data_sources/{id}/query`) and `Notion-Version:
   2025-09-03` were written from memory; the build environment cannot reach api.notion.com. Verify on
   the first dry run.
-- **Type checking:** `tsconfig.json` adds `node` types (for the script) and
-  `allowImportingTsExtensions` (Node's type stripping needs `.ts` in import paths). The node types are
-  global to the one TypeScript program, so `src/` could reference Node globals without a type error;
-  the Workers test run would still catch it.
+- **Type checking:** Node types apply only to the scripts, via `tsconfig.scripts.json` (changed at
+  merge; `npm run typecheck` runs both configs). The main `tsconfig.json` stays Workers-only so `src/`
+  cannot reference Node globals. `allowImportingTsExtensions` is on because Node's type stripping
+  needs `.ts` in import paths.
 
 ### D13. REST: authentication before routing; per-item validation in `/v1/complete`
 - Every `/v1/*` path except `/v1/health` checks the bearer token before routing, so an
