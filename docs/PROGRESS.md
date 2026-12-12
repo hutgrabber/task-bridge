@@ -29,7 +29,7 @@ and deviations: `docs/DECISIONS.md`.
 | 4a Mapping (src/mapping/*, config tunables) | Done, merged; D9 fix applied | claude/backend |
 | 3 Notion import script | Done, merged (live Notion API call unverified: network can't reach it) | claude/backend |
 | 5 research: OAuth provider + MCP library choice | Done | docs/research/ |
-| 4b REST `/v1/pull`, `/v1/complete`, docs/API.md | In progress (subagent) | wt/rest |
+| 4b REST `/v1/pull`, `/v1/complete`, docs/API.md | Done, merged | claude/backend |
 | 5 Connector: OAuth + MCP tools + docs/CONNECTOR.md | In progress (subagent) | wt/connector |
 | 6 Docs: SETUP, SHORTCUTS, UPDATER | In progress (subagent) | wt/docs |
 | 7b README (rotation, restore, free limits, risks) | In progress (subagent) | wt/docs |
