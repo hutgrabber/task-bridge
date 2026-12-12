@@ -248,3 +248,24 @@ export function effectiveDueInstant(dueAt: string | null, hasTime: boolean, time
   const start = zonedWallTimeToInstant(p.year, p.month, p.day, 23, 59, timeZone);
   return new Date(start.getTime() + 59 * 1000);
 }
+
+/* ------------------------------------------------------------------ */
+/* Display labels                                                      */
+/* ------------------------------------------------------------------ */
+
+const WEEKDAY_ABBR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+/**
+ * Human label for a local wall-clock time: `Wed Dec 2, 12:00 PM`.
+ * English abbreviations, no leading zero on the day or hour. Throws on an invalid date.
+ */
+export function formatWallLabel(date: string, hour: number, minute: number): string {
+  const p = parseDateOnly(date);
+  if (!p) throw new Error("formatWallLabel: invalid date");
+  const weekday = WEEKDAY_ABBR[weekdayOf(date)];
+  const month = MONTH_ABBR[p.month - 1];
+  const suffix = hour < 12 ? "AM" : "PM";
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${weekday} ${month} ${p.day}, ${h12}:${pad2(minute)} ${suffix}`;
+}
