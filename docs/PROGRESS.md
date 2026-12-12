@@ -31,9 +31,9 @@ and deviations: `docs/DECISIONS.md`.
 | 5 research: OAuth provider + MCP library choice | Done | docs/research/ |
 | 4b REST `/v1/pull`, `/v1/complete`, docs/API.md | Done, merged | claude/backend |
 | 5 Connector: OAuth + MCP tools + docs/CONNECTOR.md | Done, merged | claude/backend |
-| 6 Docs: SETUP, SHORTCUTS, UPDATER | Merged; 8 "confirm against" marks to resolve after connector merge | claude/backend |
-| 7b README (rotation, restore, free limits, risks) | Merged (same) | claude/backend |
-| Final: local end-to-end run | REST verified with wrangler dev (smoke, pull, complete x2); connector pending | |
+| 6 Docs: SETUP, SHORTCUTS, UPDATER | Done, merged, cross-checked against code | claude/backend |
+| 7b README (rotation, restore, free limits, risks) | Done, merged | claude/backend |
+| Final: local end-to-end run | REST and connector routes verified with wrangler dev (http and https) | |
 | Final: security review | Not started | |
 
 ## Resume checklist

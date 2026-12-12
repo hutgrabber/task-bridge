@@ -64,9 +64,8 @@ npx wrangler kv namespace create OAUTH_KV
 ```
 
 It prints a block with `binding = "OAUTH_KV"` and an `id`. In `nvim wrangler.toml`, put that id
-into the `[[kv_namespaces]]` block with `binding = "OAUTH_KV"` (add the block if it is not there
-yet; the connector branch is expected to add it with a placeholder) (confirm against
-docs/CONNECTOR.md).
+into the existing `[[kv_namespaces]]` block with `binding = "OAUTH_KV"`, replacing the
+placeholder id.
 
 ```toml
 [[kv_namespaces]]
@@ -146,20 +145,8 @@ npx wrangler secret put GITHUB_CLIENT_ID
 npx wrangler secret put GITHUB_CLIENT_SECRET
 ```
 
-**`COOKIE_ENCRYPTION_KEY`**, only if the connector uses it (the prototype did not)
-(confirm against docs/CONNECTOR.md):
-
-```sh
-KEY_NEW="$(openssl rand -hex 32)"
-printf '%s' "$KEY_NEW" | npx wrangler secret put COOKIE_ENCRYPTION_KEY
-unset KEY_NEW
-```
-
-Check what is set (names only, never values):
-
-```sh
-npx wrangler secret list
-```
+`COOKIE_ENCRYPTION_KEY` is not needed: the connector uses the OAuth library's own single-use
+sign-in state (decision D16).
 
 ## 9. Cloudflare API token for GitHub Actions — one-time (repeat on rotation)
 
@@ -338,7 +325,8 @@ If `!` or `!!` did not apply, use `P1` and `P2` instead (open decision 7):
 
 ## 17. Add the connector in Claude — one-time (repeat after revoking grants)
 
-Claude → Settings → Connectors → Add custom connector (confirm against docs/CONNECTOR.md):
+Claude → Settings → Connectors → Add custom connector (menu names are from Claude's documentation
+and may shift; see docs/CONNECTOR.md):
 
 - Name: `tasks-bridge`
 - URL: `https://tasks.hutlab.dev/mcp` (exactly this; tokens are bound to it)
@@ -406,7 +394,7 @@ write tasks at once.
 | 1 | `node --version` is 22.6 or newer; `jq`, `age`, `gh` installed | |
 | 2 | `wrangler.toml` has the real D1 id, KV id, `ALLOWED_GITHUB_USER_ID` | |
 | 3 | Remote migrations applied (`tasks`, `task_events` exist) | |
-| 4 | `npx wrangler secret list` shows `BRIDGE_TOKEN`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` (and `COOKIE_ENCRYPTION_KEY` if used) | |
+| 4 | `npx wrangler secret list` shows `BRIDGE_TOKEN`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | |
 | 5 | `BRIDGE_TOKEN` and the age private key are in the password manager; key file deleted from disk | |
 | 6 | GitHub has secret `CLOUDFLARE_API_TOKEN`, variables `CLOUDFLARE_ACCOUNT_ID` and `BACKUP_AGE_RECIPIENT` (`gh secret list`, `gh variable list`) | |
 | 7 | Deployed; `dig` shows the apex unchanged; `tasks.hutlab.dev` resolves | |

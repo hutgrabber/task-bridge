@@ -130,7 +130,7 @@ npx wrangler dev
 ```
 
 `.dev.vars` holds `NAME=value` lines for the Worker secrets: `BRIDGE_TOKEN`, `GITHUB_CLIENT_ID`,
-`GITHUB_CLIENT_SECRET` (and `COOKIE_ENCRYPTION_KEY` if the connector uses it). Use a dev-only
+`GITHUB_CLIENT_SECRET`. Use a dev-only
 token and a separate GitHub OAuth App with callback `http://localhost:8787/callback`, never the
 production values. Variables (`TIMEZONE`, `ALLOWED_GITHUB_USER_ID`) come from `wrangler.toml`.
 
@@ -194,7 +194,6 @@ unset BRIDGE_TOKEN
 | `BRIDGE_TOKEN` | Worker secret | `T="$(openssl rand -base64 48)"; printf '%s' "$T" \| npx wrangler secret put BRIDGE_TOKEN; printf '%s' "$T" \| pbcopy; unset T`. Save it in the password manager, `pbcopy < /dev/null`. Replace the Text action in the `TB Sync` Shortcut. Shortcut runs between the two steps fail with 401 and heal on the next run. Smoke test. |
 | `GITHUB_CLIENT_SECRET` | Worker secret | GitHub → Settings → Developer settings → OAuth Apps → `tasks-bridge` → Generate a new client secret. `npx wrangler secret put GITHUB_CLIENT_SECRET` (paste at the prompt). Delete the old secret in GitHub. Test: disconnect and reconnect the connector in Claude. Existing connector tokens are the Worker's own and keep working. |
 | `GITHUB_CLIENT_ID` | Worker secret | Changes only with a new OAuth App: put both id and secret, then reconnect the connector. |
-| `COOKIE_ENCRYPTION_KEY` | Worker secret | Only if used (confirm against docs/CONNECTOR.md). `K="$(openssl rand -hex 32)"; printf '%s' "$K" \| npx wrangler secret put COOKIE_ENCRYPTION_KEY; unset K`. A sign-in in progress fails once. |
 | `ALLOWED_GITHUB_USER_ID` | Worker variable | Not secret. Changes only if the GitHub account changes: `nvim wrangler.toml`, commit, deploy, then revoke all grants (below). |
 | `TIMEZONE` | Worker variable | Not secret. `America/Chicago`; edit in `wrangler.toml`. |
 | `CLOUDFLARE_API_TOKEN` | GitHub Actions secret | Create a new token with the same permissions (SETUP.md step 9). `gh secret set CLOUDFLARE_API_TOKEN --repo hutgrabber/task-bridge` (paste at the prompt). Delete the old token in Cloudflare. Test: `gh workflow run deploy.yml` and `gh workflow run backup.yml`, then `gh run list`. |
@@ -203,8 +202,9 @@ unset BRIDGE_TOKEN
 | `NOTION_TOKEN` | Local only | Used once for the import. Delete the Notion integration afterwards; nothing to rotate. |
 
 **Revoke all connector grants** (lost device, suspected leak, or after changing the allowed
-account): run `scripts/revoke-grants.sh` (being written by another agent; usage
-(confirm against docs/CONNECTOR.md)). It uses Wrangler KV commands locally; there is
+account): run `scripts/revoke-grants.sh` (dry run, counts only), then
+`scripts/revoke-grants.sh --apply`. It deletes grants, tokens and sign-ins in progress from the
+`OAUTH_KV` namespace with Wrangler KV commands run locally; there is
 deliberately no HTTP endpoint for it (decision D11). Then reconnect the connector in Claude
 (SETUP.md step 17). To also block new sign-ins until you are ready, rotate
 `GITHUB_CLIENT_SECRET`.

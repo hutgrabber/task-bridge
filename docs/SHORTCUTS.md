@@ -76,7 +76,7 @@ Field values you will see:
 - At most 100 items per request.
 - Response: `{"ok": true, "results": [{"id": "...", "result": "completed"}], "counts": {...}}`.
   `result` is one of `completed`, `canceled`, `already_closed`, `not_found`, `error` (an `error`
-  result also carries a `detail` code such as `invalid_id`) (confirm against docs/API.md).
+  result also carries a `detail` code such as `invalid_id`; verified end to end).
 
 Both endpoints need the headers `Authorization: Bearer <token>`; the POST also needs
 `Content-Type: application/json`. Every response body has `ok`.
@@ -300,7 +300,7 @@ content, on failure.
 | A `results` entry with `"result": "not_found"` | The `tb:` id is not in the database | The Things item was created by something else or edited by hand. Cancel it in Things. |
 | A `results` entry with `"result": "error"` and `detail` `invalid_id` or `invalid_completed_at` | The regular expression or date format step is wrong | Check steps 5.2 and 5.3.2. |
 
-Exact error bodies: (confirm against docs/API.md).
+Exact error bodies and every error code: docs/API.md, Errors.
 
 **A completed to-do came back.** Either it was deleted (deleting is never sent; complete or
 cancel instead), or Part A did not find it (tag `Bridge` removed, or completed more than 7 days

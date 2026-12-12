@@ -24,8 +24,8 @@ Risks:
    - Prompt: everything inside the block below.
 3. Run it once by hand and check that the summary is counts only.
 
-Tool and parameter names in the prompt come from CLAUDE.md section 6.1 and the domain code
-(confirm against docs/CONNECTOR.md).
+Tool and parameter names in the prompt were checked against `src/mcp/tools.ts` and
+docs/CONNECTOR.md.
 
 ## Prompt
 
