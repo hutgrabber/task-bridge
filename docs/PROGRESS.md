@@ -1,7 +1,10 @@
 # Build progress and resume instructions
 
 Read this first when resuming after a usage limit, a container reset, or a new session.
-It is updated and pushed after every merge. Last updated: 2026-12-12 (overnight build).
+It is updated and pushed after every merge. Last updated: 2026-12-12, end of the overnight build.
+
+**State: all phases built, merged into `claude/backend`, 453 tests passing, security review fixed.
+Nothing is deployed. Next steps are Sparsh's manual setup (docs/SETUP.md) and review.**
 
 ## Goal
 A Cloudflare Worker that is the backend for Sparsh's tasks: a REST API (`/v1/*`, static
