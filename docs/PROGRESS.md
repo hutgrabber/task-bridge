@@ -13,7 +13,7 @@ and deviations: `docs/DECISIONS.md`.
 ## Git layout
 - `main`: phase 1 only. Nothing is merged to main without Sparsh's review.
 - `claude/backend`: integration branch. Everything tested lands here first.
-- `wt/rest`, `wt/connector` (active; `wt/domain`, `wt/mapping`, `wt/import` merged): subagent branches in local worktrees at
+- All subagent branches (`wt/*`) are merged and their worktrees removed. Former subagent branches in local worktrees at
   `/home/user/wt-*`. Subagents cannot push (permission system), so their WIP is local only
   until merged; the main session merges and pushes `claude/backend` after each one finishes.
 - Commit messages carry no attribution trailers (Sparsh's settings).
@@ -34,7 +34,7 @@ and deviations: `docs/DECISIONS.md`.
 | 6 Docs: SETUP, SHORTCUTS, UPDATER | Done, merged, cross-checked against code | claude/backend |
 | 7b README (rotation, restore, free limits, risks) | Done, merged | claude/backend |
 | Final: local end-to-end run | REST and connector routes verified with wrangler dev (http and https) | |
-| Final: security review | Not started | |
+| Final: security review | In progress (read-only subagent) | |
 
 ## Resume checklist
 1. `cd /home/user/task-bridge` (if missing: clone `hutgrabber/task-bridge`, checkout `claude/backend`,
