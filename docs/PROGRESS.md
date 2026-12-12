@@ -31,8 +31,8 @@ and deviations: `docs/DECISIONS.md`.
 | 5 research: OAuth provider + MCP library choice | Done | docs/research/ |
 | 4b REST `/v1/pull`, `/v1/complete`, docs/API.md | In progress (subagent) | wt/rest |
 | 5 Connector: OAuth + MCP tools + docs/CONNECTOR.md | In progress (subagent) | wt/connector |
-| 6 Docs: SETUP, SHORTCUTS, UPDATER | Not started | |
-| 7b README (rotation, restore, free limits, risks) | Not started | |
+| 6 Docs: SETUP, SHORTCUTS, UPDATER | In progress (subagent) | wt/docs |
+| 7b README (rotation, restore, free limits, risks) | In progress (subagent) | wt/docs |
 | Final: security review, local end-to-end run | Not started | |
 
 ## Resume checklist
