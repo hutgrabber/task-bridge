@@ -13,8 +13,9 @@ and deviations: `docs/DECISIONS.md`.
 ## Git layout
 - `main`: phase 1 only. Nothing is merged to main without Sparsh's review.
 - `claude/backend`: integration branch. Everything tested lands here first.
-- `wt/domain`, `wt/mapping`, `wt/import`: subagent branches (local worktrees at
-  `/home/user/wt-*`, pushed to origin as checkpoints). Merged into `claude/backend` when done.
+- `wt/domain`, `wt/mapping`, `wt/import`: subagent branches in local worktrees at
+  `/home/user/wt-*`. Subagents cannot push (permission system), so their WIP is local only
+  until merged; the main session merges and pushes `claude/backend` after each one finishes.
 - Commit messages carry no attribution trailers (Sparsh's settings).
 - Rule: run `npx tsc --noEmit` and `npx vitest run` before every push to `claude/backend`.
 
@@ -25,7 +26,7 @@ and deviations: `docs/DECISIONS.md`.
 | Foundation (schema.ts, time.ts, DomainError, DECISIONS) | Done | claude/backend |
 | 7 Operations: deploy/health/backup workflows, custom domain | Done (untested on GitHub; needs secrets) | claude/backend |
 | 2 Domain core (db/, validate, priority, audit, locking) | In progress (subagent) | wt/domain |
-| 4a Mapping (src/mapping/*, config tunables) | In progress (subagent) | wt/mapping |
+| 4a Mapping (src/mapping/*, config tunables) | Done, merged; D6 fix applied | claude/backend |
 | 3 Notion import script | In progress (subagent) | wt/import |
 | 5 research: OAuth provider + MCP library choice | In progress (subagent) | scratchpad FINDINGS.md (not durable; re-run if lost) |
 | 4b REST `/v1/pull`, `/v1/complete`, docs/API.md | Not started (needs 2 + 4a merged) | |
@@ -37,7 +38,8 @@ and deviations: `docs/DECISIONS.md`.
 ## Resume checklist
 1. `cd /home/user/task-bridge` (if missing: clone `hutgrabber/task-bridge`, checkout `claude/backend`,
    `npm ci`).
-2. `git fetch origin 'wt/*:refs/remotes/origin/wt/*' claude/backend` and compare with this table.
+2. Check `git worktree list` and each `wt/*` branch's last commit. If the container was reset,
+   the worktrees are gone: restart the unfinished subagents from `claude/backend`.
 3. For each `wt/*` branch whose last commit is not `WIP:` and whose tests pass: merge into
    `claude/backend`, run tests, push, update this file.
 4. A `WIP:` branch means that subagent was interrupted: restart that subagent with its original
@@ -47,4 +49,4 @@ and deviations: `docs/DECISIONS.md`.
 ## Known open items for Sparsh (collected for the morning report)
 - GitHub identity: commits are authored as `Claude <noreply@anthropic.com>` (container git config).
 - `wrangler.toml` `database_id` is a placeholder until `wrangler d1 create tasks-bridge`.
-- Deviations D2 (date-only storage) and D3 (`requested_by_sparsh`) need review.
+- Deviations D2 (date-only storage), D3 (`requested_by_sparsh`), D6 (Urgent in rev) need review.

@@ -45,14 +45,15 @@ export async function mapTask(task: Task, now: Date, opts: MappingOptions): Prom
   const when = computeWhen(task, now, tz);
   const area = mapArea(task);
   const part = notesPart(task);
-  // The revision uses the time-independent tag set (as if never urgent), so it only changes
-  // when the task changes. See rev.ts and section 8.6.
+  // The revision hashes the real tag set, Urgent included (decision D6), so a task that turns
+  // urgent gets one rev change and the Shortcut edits the Things item to add the tag.
+  const tags = computeTags(task, now, tz);
   const rev = await computeRev({
     title: task.title,
     notes: part,
     when: when.baseWhen,
     deadline: when.deadline,
-    tags: tagsFor(task, false),
+    tags,
     area,
     status: task.status,
   });
@@ -65,7 +66,7 @@ export async function mapTask(task: Task, now: Date, opts: MappingOptions): Prom
     when: when.when,
     when_label: when.when_label,
     deadline: when.deadline,
-    tags: computeTags(task, now, tz),
+    tags,
     area,
     kind: task.kind,
   };

@@ -1,6 +1,4 @@
 /** Section 8.6: revision hash, so the Shortcut can tell that a task changed. */
-import { TAG_URGENT } from "../config";
-
 export interface RevInput {
   title: string;
   /** Notes text before the trailer. */
@@ -8,7 +6,7 @@ export interface RevInput {
   /** `when` before the overdue adjustment. */
   when: string;
   deadline: string | null;
-  /** Tags; `Urgent` is removed and the rest sorted here. */
+  /** Tags, including `Urgent` (decision D6); sorted here. */
   tags: readonly string[];
   area: string | null;
   status: string;
@@ -31,7 +29,7 @@ export async function computeRev(input: RevInput): Promise<string> {
     notes: input.notes,
     when: input.when,
     deadline: input.deadline,
-    tags: input.tags.filter((t) => t !== TAG_URGENT).sort(),
+    tags: [...input.tags].sort(),
     area: input.area,
     status: input.status,
   };

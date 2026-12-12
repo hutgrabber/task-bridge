@@ -27,11 +27,11 @@ describe("revision hash (section 8.6)", () => {
     expect(await rev(base)).toMatch(/^[0-9a-f]{12}$/);
   });
 
-  it("tag order and Urgent do not matter in computeRev", async () => {
+  it("tag order does not matter in computeRev, but Urgent does (decision D6)", async () => {
     const input = { title: "t", notes: "", when: "anytime", deadline: null, area: null, status: "not_started" };
     const a = await computeRev({ ...input, tags: ["Bridge", "!!"] });
     expect(await computeRev({ ...input, tags: ["!!", "Bridge"] })).toBe(a);
-    expect(await computeRev({ ...input, tags: ["Bridge", "Urgent", "!!"] })).toBe(a);
+    expect(await computeRev({ ...input, tags: ["Bridge", "Urgent", "!!"] })).not.toBe(a);
   });
 
   it("is stable across runs at different times, including overdue adjustment", async () => {
@@ -42,22 +42,26 @@ describe("revision hash (section 8.6)", () => {
     expect(late.rev).toBe(early.rev);
   });
 
-  it("does not change when only Urgent changes (high, window)", async () => {
+  it("changes once when a high task enters the urgent window, then stays stable", async () => {
     const t = makeTask({ priority: "high", due_at: "2026-12-04T17:00:00-06:00", due_has_time: true });
     const far = await mapTask(t, NOW, OPTS);
     const near = await mapTask(t, at("2026-12-04T09:00:00-06:00"), OPTS);
+    const nearer = await mapTask(t, at("2026-12-04T13:00:00-06:00"), OPTS);
     expect(far.tags).toEqual(["Bridge", "!!"]);
     expect(near.tags).toEqual(["Bridge", "Urgent", "!!"]);
-    expect(near.rev).toBe(far.rev);
+    expect(near.rev).not.toBe(far.rev); // the Shortcut edits the item and adds the tag
+    expect(nearer.rev).toBe(near.rev); // no churn while it stays urgent
   });
 
-  it("does not change when a medium task turns Urgent by overdue + needs_attention", async () => {
+  it("changes once when a medium task turns urgent by overdue + needs_attention", async () => {
     const t = { ...base, needs_attention: true };
     const before = await mapTask(t, NOW, OPTS);
     const after = await mapTask(t, at("2026-12-06T09:00:00-06:00"), OPTS);
+    const later = await mapTask(t, at("2026-12-07T09:00:00-06:00"), OPTS);
     expect(before.tags).toEqual(["Bridge", "!"]);
     expect(after.tags).toEqual(["Bridge", "Urgent", "!!"]);
-    expect(after.rev).toBe(before.rev);
+    expect(after.rev).not.toBe(before.rev);
+    expect(later.rev).toBe(after.rev);
   });
 
   it.each<[string, Partial<Task>]>([

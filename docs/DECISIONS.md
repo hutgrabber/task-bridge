@@ -54,3 +54,11 @@ the server instructions forbid it. This is the same trust model CLAUDE.md alread
 ### D4. Sequence numbers
 `seq` is assigned inside the INSERT statement (`(SELECT COALESCE(MAX(seq), 0) + 1 FROM tasks)`)
 so it is atomic without a separate counter table.
+
+### D6. The revision hash includes the `Urgent` tag (deviation from section 8.6)
+Section 8.6 excludes `Urgent` from the revision hash because it depends on time. But the
+Shortcut only edits a Things item when the revision changes, so with that exclusion a task that
+becomes urgent after it was first synced never gets the `Urgent` tag (or the medium-to-`!!`
+bump). The hash now covers the real tag set. Urgency flips at most a few times per task
+(enters the window, later completed or no longer urgent), so the revision changes exactly when
+Things needs an edit and stays stable between runs otherwise. Found by the mapping subagent.
