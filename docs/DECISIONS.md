@@ -54,3 +54,39 @@ the server instructions forbid it. This is the same trust model CLAUDE.md alread
 ### D4. Sequence numbers
 `seq` is assigned inside the INSERT statement (`(SELECT COALESCE(MAX(seq), 0) + 1 FROM tasks)`)
 so it is atomic without a separate counter table.
+
+### Import: Notion Todos one-time import (phase 3)
+`scripts/import-notion.ts` (pure parts in `scripts/lib/`). Run with
+`node --experimental-strip-types scripts/import-notion.ts [--apply] [--local|--remote] [--database tasks-bridge]`
+(Node 22.6+, `NOTION_TOKEN` in the environment).
+- **Dry run by default**; `--apply` writes. **Local database by default**; `--remote` is required to
+  touch the real one, so a mistake lands in the local dev database. Output is counts and Notion page
+  ids only.
+- **Idempotent:** `source_ref = notion:<page id>`; each task INSERT is skipped if the source_ref exists,
+  and its `task_events` row (actor `import`, action `create`, `{field: [null, value]}`) is only
+  inserted if that exact task row exists. A second run inserts nothing.
+- **Sequence numbers:** Notion "Todo ID" becomes `seq`. Collisions with existing rows, duplicates, and
+  pages without a Todo ID get numbers above every existing and wanted value (counted).
+- **Dropped:** the "Link" property (no column), the "Old page" source option (no equivalent), and the
+  "Due date" range end on anything that is not an event. Each is counted. Archived or trashed pages
+  are skipped. Pages with an unknown option value, invalid date or empty title are skipped and listed
+  by page id and error code.
+- **Defaults:** missing Kind becomes `todo` (counted); missing Added by becomes `claude`; You maps to
+  `sparsh` with `user_locked = 1`.
+- **Done without "Completed on":** `completed_at` = page `last_edited_time` (counted as a fallback; it
+  is the best available approximation and can be later than the real completion). A date-only
+  "Completed on" is stored as 12:00 Chicago time that day, because `completed_at` uses the timed format.
+- **`task_events.at`** is the import moment; the task's `created_at`/`updated_at` keep Notion's
+  `created_time`/`last_edited_time`.
+- **No entry-rule enforcement on import.** Historical rows break rules (8-word titles, links in notes,
+  events without times). The import reports per-rule cleanup counts instead. Consequence: an imported
+  row that breaks a rule will fail validation when Claude later edits it through the connector (for
+  example an imported event without times cannot be updated until its times are fixed). The cleanup
+  counts tell Sparsh how many rows need fixing.
+- **Unverified:** the Notion endpoint (`POST /v1/data_sources/{id}/query`) and `Notion-Version:
+  2025-09-03` were written from memory; the build environment cannot reach api.notion.com. Verify on
+  the first dry run.
+- **Type checking:** `tsconfig.json` adds `node` types (for the script) and
+  `allowImportingTsExtensions` (Node's type stripping needs `.ts` in import paths). The node types are
+  global to the one TypeScript program, so `src/` could reference Node globals without a type error;
+  the Workers test run would still catch it.
