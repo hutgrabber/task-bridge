@@ -29,14 +29,37 @@ if [[ "$noauth_code" != "401" ]]; then
 fi
 echo "PASS unauthenticated request rejected: status=401"
 
-# 3. Auth: correct token passes the check (endpoint may still be 404 until phase 4).
-#    The header goes through a bash-internal printf into curl's config reader,
-#    so the token never appears in a process argument list.
-auth_code="$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' \
-  -K <(printf 'header = "Authorization: Bearer %s"\n' "$BRIDGE_TOKEN") \
-  "$base/v1/pull")"
-if [[ "$auth_code" == "401" ]]; then
-  echo "FAIL authenticated request rejected: status=401 (check BRIDGE_TOKEN)"
+# Authenticated requests: the header goes through a bash-internal printf into curl's config
+# reader (process substitution), so the token never appears in a process argument list.
+auth_config() {
+  printf 'header = "Authorization: Bearer %s"\n' "$BRIDGE_TOKEN"
+}
+
+# 3. Pull: must be 200 with ok=true. Prints counts only.
+pull_body="$(curl -sS --max-time 15 -w '\n%{http_code}' -K <(auth_config) "$base/v1/pull")"
+pull_code="$(printf '%s' "$pull_body" | tail -n1)"
+pull_json="$(printf '%s' "$pull_body" | sed '$d')"
+if [[ "$pull_code" == "401" ]]; then
+  echo "FAIL authenticated pull rejected: status=401 (check BRIDGE_TOKEN)"
   exit 1
 fi
-echo "PASS authenticated request accepted by auth layer: status=$auth_code"
+if [[ "$pull_code" != "200" ]] || [[ "$(printf '%s' "$pull_json" | jq -r '.ok' 2>/dev/null || echo invalid)" != "true" ]]; then
+  echo "FAIL pull: status=$pull_code"
+  exit 1
+fi
+pull_items="$(printf '%s' "$pull_json" | jq -r '.counts.items // "missing"' 2>/dev/null || echo invalid)"
+pull_closed="$(printf '%s' "$pull_json" | jq -r '.counts.closed // "missing"' 2>/dev/null || echo invalid)"
+echo "PASS pull: status=200 items=$pull_items closed=$pull_closed"
+
+# 4. Complete with an empty batch: must be 200, ok=true, every count zero. Writes nothing.
+complete_body="$(curl -sS --max-time 15 -w '\n%{http_code}' -K <(auth_config) \
+  -X POST -H 'Content-Type: application/json' --data '{"items":[]}' "$base/v1/complete")"
+complete_code="$(printf '%s' "$complete_body" | tail -n1)"
+complete_json="$(printf '%s' "$complete_body" | sed '$d')"
+complete_ok="$(printf '%s' "$complete_json" | jq -r '.ok' 2>/dev/null || echo invalid)"
+complete_sum="$(printf '%s' "$complete_json" | jq -r '(.counts // {}) | [.[]] | add // "missing"' 2>/dev/null || echo invalid)"
+if [[ "$complete_code" != "200" ]] || [[ "$complete_ok" != "true" ]] || [[ "$complete_sum" != "0" ]]; then
+  echo "FAIL empty complete: status=$complete_code ok=$complete_ok count_sum=$complete_sum"
+  exit 1
+fi
+echo "PASS empty complete: status=200 all counts zero"

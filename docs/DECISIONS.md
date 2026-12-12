@@ -129,3 +129,27 @@ the required library supports nothing else. Task data stays in D1.
 - Revoking all grants is a local script (`scripts/revoke-grants.sh`, Wrangler KV commands), not
   an HTTP endpoint, so no web credential can cut off the connector.
 - Access tokens 1 hour, refresh tokens 30 days (library defaults, rotating refresh tokens).
+
+### REST: authentication before routing; per-item validation in `/v1/complete`
+- Every `/v1/*` path except `/v1/health` checks the bearer token before routing, so an
+  unauthenticated caller gets 401 for unknown paths too and cannot map the API. After
+  authentication: unknown path 404, wrong method 405.
+- `/v1/complete` validates the envelope (object with an `items` array of objects, at most 100)
+  as a whole; anything wrong there rejects the batch with `bad_request` / `too_many_items` and
+  writes nothing. Field problems inside one item (`invalid_id`, `invalid_completed_at`,
+  `invalid_canceled`) are that item's `error` result, so one bad item never fails the batch
+  (section 8.8). `completed_at: null` and `canceled: null` are treated as absent.
+- Ids must match the ULID alphabet exactly (upper case). Lower-case ids are `invalid_id` rather
+  than silently upper-cased, because the Shortcut copies ids verbatim from the `tb:` line.
+- An invalid id is echoed back only if it is a string of at most 64 characters, else `null`.
+- Items are processed sequentially in request order (not in parallel), so duplicate ids in one
+  batch are deterministic (second occurrence `already_closed`) and D1 sees at most one write at a
+  time. 100 items is at most about 300 queries, well within limits.
+- A `DomainError` with code `not_found` on an item (task vanished between lookup and write;
+  cannot happen today since nothing deletes) maps to result `not_found`, not `error`.
+
+### REST: 64 KB body cap counts bytes actually read
+`MAX_REQUEST_BODY_BYTES` is enforced from `Content-Length` when present (a malformed header is
+`bad_request`) and again while streaming the body, so a chunked body or an understated
+`Content-Length` cannot bypass it. The body must also be valid UTF-8 (`TextDecoder` with
+`fatal: true`). Error details name the limit but never echo the body.
