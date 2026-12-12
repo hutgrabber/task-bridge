@@ -1,0 +1,50 @@
+# Build progress and resume instructions
+
+Read this first when resuming after a usage limit, a container reset, or a new session.
+It is updated and pushed after every merge. Last updated: 2026-12-12 (overnight build).
+
+## Goal
+A Cloudflare Worker that is the backend for Sparsh's tasks: a REST API (`/v1/*`, static
+bearer token) that the iPhone Shortcut uses to sync Things3, and a Model Context Protocol
+connector (`/mcp`, OAuth via GitHub, one allowlisted account) that Claude (Claude Duet,
+chat, scheduled tasks) uses to read and write tasks. Full brief: `CLAUDE.md`. Conventions
+and deviations: `docs/DECISIONS.md`.
+
+## Git layout
+- `main`: phase 1 only. Nothing is merged to main without Sparsh's review.
+- `claude/backend`: integration branch. Everything tested lands here first.
+- `wt/domain`, `wt/mapping`, `wt/import`: subagent branches (local worktrees at
+  `/home/user/wt-*`, pushed to origin as checkpoints). Merged into `claude/backend` when done.
+- Commit messages carry no attribution trailers (Sparsh's settings).
+- Rule: run `npx tsc --noEmit` and `npx vitest run` before every push to `claude/backend`.
+
+## Status by phase (CLAUDE.md section 12)
+| Phase | State | Where |
+|---|---|---|
+| 1 Skeleton | Done | main, claude/backend |
+| Foundation (schema.ts, time.ts, DomainError, DECISIONS) | Done | claude/backend |
+| 7 Operations: deploy/health/backup workflows, custom domain | Done (untested on GitHub; needs secrets) | claude/backend |
+| 2 Domain core (db/, validate, priority, audit, locking) | In progress (subagent) | wt/domain |
+| 4a Mapping (src/mapping/*, config tunables) | In progress (subagent) | wt/mapping |
+| 3 Notion import script | In progress (subagent) | wt/import |
+| 5 research: OAuth provider + MCP library choice | In progress (subagent) | scratchpad FINDINGS.md (not durable; re-run if lost) |
+| 4b REST `/v1/pull`, `/v1/complete`, docs/API.md | Not started (needs 2 + 4a merged) | |
+| 5 Connector: OAuth + MCP tools + docs/CONNECTOR.md | Not started (needs 2 merged + research) | |
+| 6 Docs: SETUP, SHORTCUTS, UPDATER | Not started | |
+| 7b README (rotation, restore, free limits, risks) | Not started | |
+| Final: security review, local end-to-end run | Not started | |
+
+## Resume checklist
+1. `cd /home/user/task-bridge` (if missing: clone `hutgrabber/task-bridge`, checkout `claude/backend`,
+   `npm ci`).
+2. `git fetch origin 'wt/*:refs/remotes/origin/wt/*' claude/backend` and compare with this table.
+3. For each `wt/*` branch whose last commit is not `WIP:` and whose tests pass: merge into
+   `claude/backend`, run tests, push, update this file.
+4. A `WIP:` branch means that subagent was interrupted: restart that subagent with its original
+   scope (described in the commit history and DECISIONS.md), starting from its branch.
+5. Then continue with the first "Not started" row whose dependencies are merged.
+
+## Known open items for Sparsh (collected for the morning report)
+- GitHub identity: commits are authored as `Claude <noreply@anthropic.com>` (container git config).
+- `wrangler.toml` `database_id` is a placeholder until `wrangler d1 create tasks-bridge`.
+- Deviations D2 (date-only storage) and D3 (`requested_by_sparsh`) need review.
