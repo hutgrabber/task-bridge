@@ -34,7 +34,7 @@ and deviations: `docs/DECISIONS.md`.
 | 6 Docs: SETUP, SHORTCUTS, UPDATER | Done, merged, cross-checked against code | claude/backend |
 | 7b README (rotation, restore, free limits, risks) | Done, merged | claude/backend |
 | Final: local end-to-end run | REST and connector routes verified with wrangler dev (http and https) | |
-| Final: security review | In progress (read-only subagent) | |
+| Final: security review | Done: 1 medium + 3 low found, all fixed with tests (D20) | claude/backend |
 
 ## Resume checklist
 1. `cd /home/user/task-bridge` (if missing: clone `hutgrabber/task-bridge`, checkout `claude/backend`,

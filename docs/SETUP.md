@@ -338,6 +338,11 @@ approve. Any other GitHub account is refused after sign-in.
 Test in a new chat: "Using tasks-bridge, list my open tasks." Expect an empty list before the
 import.
 
+
+**After sign-in works, turn off client registration** (decision D20). In `nvim wrangler.toml` set
+`ALLOW_CLIENT_REGISTRATION = "false"`, commit, and deploy. Claude keeps the client it registered.
+If you ever remove and re-add the connector in Claude, set it back to `"true"` for that sign-in.
+
 ## 18. Run the Notion import — one-time
 
 Create a Notion internal integration (notion.so → Settings → Connections → Develop or manage

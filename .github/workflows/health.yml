@@ -34,7 +34,7 @@ jobs:
         run: |
           run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           msg="Health check failed at $(date -u +%Y-%m-%dT%H:%M:%SZ), HTTP status ${{ steps.health.outputs.status }}. Run: ${run_url}"
-          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$ISSUE_TITLE\" in:title" --json number --jq '.[0].number // empty')
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --author "app/github-actions" --search "\"$ISSUE_TITLE\" in:title" --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$msg"
           else
@@ -45,7 +45,7 @@ jobs:
       - name: Close the failure issue after recovery
         if: steps.health.outputs.healthy == 'true'
         run: |
-          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$ISSUE_TITLE\" in:title" --json number --jq '.[0].number // empty')
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --author "app/github-actions" --search "\"$ISSUE_TITLE\" in:title" --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
             gh issue close "$existing" --repo "$GITHUB_REPOSITORY" --comment "Health check passing again at $(date -u +%Y-%m-%dT%H:%M:%SZ)."
           fi

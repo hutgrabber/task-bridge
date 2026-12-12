@@ -213,3 +213,25 @@ The consent page sends `X-Frame-Options: DENY` and a restrictive Content-Securit
 
 ### D19. Connector: `get_task` events are newest first
 The domain's `listEvents` orders by id descending; the tool returns that order and says so.
+
+### D20. Security review fixes (independent review, 2026-12-12)
+A read-only review of the full change found no critical or high issues; these were fixed with
+regression tests (`test/security.test.ts`, `test/connector/budget.test.ts`):
+1. **Medium: join-marker injection.** Text such as `tb:<other id>` in notes could make the
+   Shortcut's first-match lookup complete or edit a different task (bypassing `user_locked` via the
+   shortcut actor). Now: `tb:`/`tb2:`/`rev:` are rejected in notes, note lines, waiting_on and
+   request_reason (`*.no_bridge_marker`); markers already in stored data (imports) are defused when
+   the Things payload is built; the Shortcut regular expressions are anchored to the trailer.
+2. **Low: KV write quota.** Each `/oauth/register` and `GET /authorize` costs a Workers KV write;
+   exhausting the free daily quota would block sign-in and token refresh for the day. Now: hard
+   daily caps counted in D1 (`oauth_budget`, migration 0002: register 10, authorize 50 per Chicago
+   day → 429), and `ALLOW_CLIENT_REGISTRATION = "false"` turns registration off once Claude has
+   registered. The dashboard rate limiting rule stays as a second layer.
+3. **Low: CI token exposure.** The Cloudflare token was in job-level env during `npm ci` and tests.
+   Now it is set only on the Wrangler steps, and all workflows install with `--ignore-scripts`
+   (verified: clean install, typecheck, tests and bundle all work without install scripts).
+4. **Low: `/mcp` buffered oversized bodies.** Now uses the same streaming reader as
+   `/v1/complete`, which stops at 64 KB.
+- Minor: `request_reason` now follows the notes content rules; the health workflow only touches
+  issues created by `github-actions`.
+- Accepted, not changed: `requested_by_sparsh` is self-asserted by the model (D3).
