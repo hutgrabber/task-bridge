@@ -62,3 +62,20 @@ becomes urgent after it was first synced never gets the `Urgent` tag (or the med
 bump). The hash now covers the real tag set. Urgency flips at most a few times per task
 (enters the window, later completed or no longer urgent), so the revision changes exactly when
 Things needs an edit and stays stable between runs otherwise. Found by the mapping subagent.
+
+### D7. OAuth state lives in Workers KV, not D1 (deviation from section 1.3)
+Cloudflare's OAuth provider library hard-codes a KV binding (`OAUTH_KV`) and has no D1 option.
+Section 5.2 already allows KV ("KV is also free; justify the choice"); the justification is that
+the required library supports nothing else. Task data stays in D1.
+
+### D8. Connector stack and hardening
+- Libraries: `@cloudflare/workers-oauth-provider` + `@modelcontextprotocol/server` (stateless
+  `createMcpHandler`, no Durable Object) + `zod`. Not `agents` (see docs/research/connector-findings.md).
+- Dynamic client registration stays on (Claude needs it, or a manually entered client id), but
+  `clientRegistrationCallback` rejects any registration whose redirect URIs are not Claude's
+  callback (`https://claude.ai/api/mcp/auth_callback`) or a loopback address (Claude Code). The
+  Cloudflare rate limiting rule in docs/SETUP.md also covers the OAuth endpoints, because each
+  registration costs a KV write and the free tier allows about 1,000 writes per day.
+- Revoking all grants is a local script (`scripts/revoke-grants.sh`, Wrangler KV commands), not
+  an HTTP endpoint, so no web credential can cut off the connector.
+- Access tokens 1 hour, refresh tokens 30 days (library defaults, rotating refresh tokens).

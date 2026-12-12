@@ -1,0 +1,14 @@
+{
+  "name": "tasks-bridge-probe",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  // no nodejs_compat needed for this set (verified: tsc + bundle + vitest)
+  "kv_namespaces": [
+    { "binding": "OAUTH_KV", "id": "00000000000000000000000000000000" }
+  ],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "tasks-bridge", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "vars": { "ALLOWED_GITHUB_USER_ID": "1000001" }
+  // secrets (wrangler secret put): BRIDGE_TOKEN, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET
+}
