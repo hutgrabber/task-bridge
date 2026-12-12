@@ -20,6 +20,8 @@ export interface Env {
    * Empty or missing rejects everyone (fail closed).
    */
   ALLOWED_GITHUB_USER_ID?: string;
+  /** Worker variable. \"false\" turns off dynamic client registration once Claude has registered. */
+  ALLOW_CLIENT_REGISTRATION?: string;
   /** Injected by OAuthProvider into the default handler's env; absent elsewhere. */
   OAUTH_PROVIDER?: OAuthHelpers;
 }
@@ -104,3 +106,12 @@ export const TAG_WAITING = "Waiting";
 export const TAG_URGENT = "Urgent";
 export const TAG_HIGH = "!!";
 export const TAG_MEDIUM = "!";
+
+/**
+ * Hard daily caps for unauthenticated OAuth endpoints that write to Workers KV (decision D20).
+ * Real use is a handful per month; the caps exist so nobody can burn the KV free write quota.
+ */
+export const OAUTH_DAILY_BUDGET = {
+  register: 10,
+  authorize: 50,
+} as const;

@@ -118,7 +118,8 @@ adds a failure point.)
 5. **Repeat with Each** item in `DoneItems`:
    1. **Get Details of Things Items** → Notes of `Repeat Item` (or tap the variable and choose
       Notes).
-   2. **Match Text** — Pattern `tb:([0-9A-HJKMNP-TV-Z]{26})`, Text: the Notes from the previous
+   2. **Match Text** — Pattern `\ntb:([0-9A-HJKMNP-TV-Z]{26})\nrev:[0-9a-f]{12}$` (anchored to the
+      trailer at the very end of the notes, so text elsewhere in the notes can never match), Text: the Notes from the previous
       step. Case sensitive: on.
    3. **If** Matches *has any value*:
       1. **Get Group at Index** `1` in the matched text. **Set Variable** `TaskId`.
@@ -195,7 +196,7 @@ it happens, run the Shortcut once a day for a few days, or tell Claude to add ba
        1. **Get Details of Things Items** → Status of `Found`.
        2. **If** Status is Open (not Completed, not Canceled):
           1. **Get Details of Things Items** → Notes of `Found`.
-          2. **Match Text** `rev:([0-9a-f]{12})` in those notes → **Get Group at Index** `1`.
+          2. **Match Text** `\nrev:([0-9a-f]{12})$` in those notes (anchored to the end) → **Get Group at Index** `1`.
              **Set Variable** `ThingsRev`.
           3. **If** `ThingsRev` *is not* `ItemRev` — **update it**:
              - **Edit Items** (Things), item `Found`: set Title `ItemTitle`, Notes `ItemNotes`
@@ -264,7 +265,7 @@ Fill this in and send the results to Claude (answers only, no task content).
 
 | # | Question | Yes / No | If no, the fallback |
 |---|---|---|---|
-| 1 | Can **Find Items** filter by **notes contains** text? | | Build an index once per run: Find Items with Tags contains `Bridge` (any status), then for each item Match Text `tb:(...)` on its notes and keep a Dictionary of `tb id → item`. Look items up in that dictionary instead of calling Find Items per task. |
+| 1 | Can **Find Items** filter by **notes contains** text? | | Build an index once per run: Find Items with Tags contains `Bridge` (any status), then for each item Match Text `\ntb:([0-9A-HJKMNP-TV-Z]{26})\nrev:[0-9a-f]{12}$` on its notes and keep a Dictionary of `tb id → item`. Look items up in that dictionary instead of calling Find Items per task. |
 | 2 | Can **Find Items** filter by **completion date** ("in the last 7 days")? | | Find Items with Tags `Bridge` and Status Completed, then use the Shortcuts **Filter** action or an **If** on Completion Date inside the repeat. If completion date is not readable at all, send no `completed_at` (the server uses now). |
 | 3 | Can **Find Items** filter by **tag**? | | Filter by notes containing `tb:` instead; every Bridge item has it. |
 | 4 | Can **Find Items** return completed and canceled items (Logbook), not only open ones? | | Without it, step 13.2 cannot tell "completed in Things" from "missing" and would re-add completed items. Tell Claude before running the automation; do not enable it. |

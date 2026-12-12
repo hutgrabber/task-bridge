@@ -13,19 +13,22 @@ function malformed(): BodyResult {
   return { ok: false, response: errorResponse("bad_request", LIMIT_DETAIL) };
 }
 
+export type BytesResult = { ok: true; bytes: Uint8Array } | { ok: false; reason: "too_large" | "malformed" };
+
 /**
- * Read and parse a JSON request body with a hard byte cap (section 8.11).
- * The cap is enforced twice: up front from `Content-Length` when the header is present, and
- * while streaming, by counting the bytes actually read. A chunked body (no `Content-Length`) or
- * a header that understates the size cannot get past it. Error details never echo the body.
+ * Read a request body with a hard byte cap. The cap is enforced twice: up front from
+ * `Content-Length` when the header is present, and while streaming, by counting the bytes actually
+ * read, stopping as soon as the cap is passed. A chunked body (no `Content-Length`) or a header that
+ * understates the size cannot get past it, and an oversized body is never buffered in full.
+ * Shared by `/v1/complete` and `/mcp`.
  */
-export async function readJsonBody(request: Request, maxBytes = MAX_REQUEST_BODY_BYTES): Promise<BodyResult> {
+export async function readLimitedBytes(request: Request, maxBytes = MAX_REQUEST_BODY_BYTES): Promise<BytesResult> {
   const declared = request.headers.get("Content-Length");
   if (declared !== null) {
-    if (!/^\d{1,15}$/.test(declared.trim())) return malformed();
+    if (!/^\d{1,15}$/.test(declared.trim())) return { ok: false, reason: "malformed" };
     if (Number(declared.trim()) > maxBytes) {
       await request.body?.cancel().catch(() => undefined);
-      return tooLarge(maxBytes);
+      return { ok: false, reason: "too_large" };
     }
   }
 
@@ -40,12 +43,12 @@ export async function readJsonBody(request: Request, maxBytes = MAX_REQUEST_BODY
         total += value.byteLength;
         if (total > maxBytes) {
           await reader.cancel().catch(() => undefined);
-          return tooLarge(maxBytes);
+          return { ok: false, reason: "too_large" };
         }
         chunks.push(value);
       }
     } catch {
-      return malformed();
+      return { ok: false, reason: "malformed" };
     }
   }
 
@@ -55,10 +58,17 @@ export async function readJsonBody(request: Request, maxBytes = MAX_REQUEST_BODY
     bytes.set(c, offset);
     offset += c.byteLength;
   }
+  return { ok: true, bytes };
+}
+
+/** Read and parse a JSON request body with the byte cap (section 8.11). Errors never echo the body. */
+export async function readJsonBody(request: Request, maxBytes = MAX_REQUEST_BODY_BYTES): Promise<BodyResult> {
+  const read = await readLimitedBytes(request, maxBytes);
+  if (!read.ok) return read.reason === "too_large" ? tooLarge(maxBytes) : malformed();
 
   let text: string;
   try {
-    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes);
+    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(read.bytes);
   } catch {
     return malformed();
   }

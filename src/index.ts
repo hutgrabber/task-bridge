@@ -1,4 +1,5 @@
 import { OAuthProvider, type OAuthProviderOptions } from "@cloudflare/workers-oauth-provider";
+import { oauthGate } from "./auth/budget";
 import { clientRegistrationPolicy, handleOAuthRoute } from "./auth/oauth";
 import {
   ACCESS_TOKEN_TTL_SECONDS,
@@ -75,6 +76,8 @@ export function createWorker(clock: Clock = systemClock): ExportedHandler<Env> {
   return {
     async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
       try {
+        const gated = await oauthGate(request, env, clock);
+        if (gated) return gated;
         return await provider.fetch(request as never, env, ctx);
       } catch (err) {
         logUnhandled(err);

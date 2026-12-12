@@ -11,6 +11,7 @@ import { McpServer, createMcpHandler, type AuthInfo } from "@modelcontextprotoco
 import type { Props } from "../auth/oauth";
 import { DEFAULT_TIMEZONE, MAX_REQUEST_BODY_BYTES, type Env } from "../config";
 import type { WriteContext } from "../db/tasks";
+import { readLimitedBytes } from "../rest/body";
 import { errorResponse } from "../errors";
 import type { Clock } from "../time";
 import { SERVER_INSTRUCTIONS } from "./instructions";
@@ -59,11 +60,15 @@ export function createMcpApiHandler(clock: Clock) {
 
       let forwarded = request;
       if (request.method === "POST") {
-        const declared = Number(request.headers.get("Content-Length") ?? "0");
-        if (declared > MAX_REQUEST_BODY_BYTES) return errorResponse("bad_request", "Request body over 64 KB.");
-        const body = await request.arrayBuffer();
-        if (body.byteLength > MAX_REQUEST_BODY_BYTES) return errorResponse("bad_request", "Request body over 64 KB.");
-        forwarded = new Request(request.url, { method: "POST", headers: request.headers, body });
+        // Streaming read that stops at the cap (security review finding 4).
+        const read = await readLimitedBytes(request, MAX_REQUEST_BODY_BYTES);
+        if (!read.ok) {
+          return errorResponse(
+            "bad_request",
+            read.reason === "too_large" ? "Request body over 64 KB." : "Malformed request body.",
+          );
+        }
+        forwarded = new Request(request.url, { method: "POST", headers: request.headers, body: read.bytes });
       }
 
       const extra: RequestExtra = { props, env };

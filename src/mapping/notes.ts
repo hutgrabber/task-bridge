@@ -32,14 +32,23 @@ export function capNotes(text: string): string {
 }
 
 /**
+ * Defuse join markers that reached stored notes some other way (for example the Notion import,
+ * which does not apply the entry rules): `tb:X` becomes `tb X`, so no Shortcut lookup can match
+ * it. The connector already rejects them (rule notes.no_bridge_marker).
+ */
+export function defuseMarkers(text: string): string {
+  return text.replace(/\b(tb2?|rev)\s*:/gi, "$1 ");
+}
+
+/**
  * The part of the Things notes before the trailer: cleaned task notes, then
  * `Waiting on: <name>` for tracking or waiting tasks. Empty lines are omitted.
  */
 export function notesPart(task: Pick<Task, "notes" | "kind" | "status" | "waiting_on">): string {
   const lines: string[] = [];
-  const body = capNotes(stripUrls(task.notes).trim());
+  const body = capNotes(defuseMarkers(stripUrls(task.notes)).trim());
   if (body !== "") lines.push(body);
-  const waitingOn = task.waiting_on?.trim() ?? "";
+  const waitingOn = defuseMarkers(task.waiting_on ?? "").trim();
   if ((task.kind === "tracking" || task.status === "waiting") && waitingOn !== "") {
     lines.push(`Waiting on: ${waitingOn}`);
   }

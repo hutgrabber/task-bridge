@@ -33,3 +33,8 @@ TIMEZONE = "America/Chicago"
 #   curl -s https://api.github.com/users/hutgrabber | jq .id
 # Empty rejects every sign-in (fail closed) until it is set.
 ALLOWED_GITHUB_USER_ID = ""
+# Dynamic client registration for Claude. Leave "true" until the connector is added in Claude
+# and sign-in works, then set "false" and deploy: Claude keeps its registered client, and
+# registration stops being an unauthenticated write path (decision D20). Set back to "true"
+# only if Claude asks to register again (for example after its connector is removed and re-added).
+ALLOW_CLIENT_REGISTRATION = "true"

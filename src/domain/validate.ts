@@ -35,11 +35,13 @@ export const VALIDATION_RULES = [
   "notes.no_urls",
   "notes.no_long_digit_runs",
   "notes.no_currency",
+  "notes.no_bridge_marker",
   "notes.required",
   "waiting_on.invalid_type",
   "waiting_on.max_length",
   "waiting_on.no_urls",
   "waiting_on.no_long_digit_runs",
+  "waiting_on.no_bridge_marker",
   "kind.invalid",
   "status.invalid",
   "status.closed_not_allowed",
@@ -66,6 +68,10 @@ export const VALIDATION_RULES = [
   "reason.required",
   "request_reason.required",
   "request_reason.max_length",
+  "request_reason.no_urls",
+  "request_reason.no_long_digit_runs",
+  "request_reason.no_currency",
+  "request_reason.no_bridge_marker",
   "changes.unknown_field",
 ] as const;
 export type ValidationRule = (typeof VALIDATION_RULES)[number];
@@ -218,8 +224,20 @@ export function validateTitle(value: unknown): string {
   return title;
 }
 
+/**
+ * `tb:` / `tb2:` / `rev:` are the Things join markers (CLAUDE.md 7.4). If one appeared in the
+ * notes part, the Shortcut's lookups could match it and complete or edit a different task.
+ * Rejected in every free-text field that reaches Things notes or the audit log.
+ */
+const BRIDGE_MARKER_RE = /\b(?:tb2?|rev)\s*:/i;
+
+export function containsBridgeMarker(text: string): boolean {
+  return BRIDGE_MARKER_RE.test(text);
+}
+
 /** Content rules for anything that ends up in notes (no length check). */
 function checkNotesContent(text: string): void {
+  if (containsBridgeMarker(text)) fail("notes.no_bridge_marker");
   if (containsUrl(text)) fail("notes.no_urls");
   if (containsLongDigitRun(text)) fail("notes.no_long_digit_runs");
   if (containsCurrency(text)) fail("notes.no_currency");
@@ -255,6 +273,7 @@ export function validateWaitingOn(value: unknown): string | null {
   if (w.length > LIMITS.waitingOnMaxLength) fail("waiting_on.max_length");
   if (containsUrl(w)) fail("waiting_on.no_urls");
   if (containsLongDigitRun(w)) fail("waiting_on.no_long_digit_runs");
+  if (containsBridgeMarker(w)) fail("waiting_on.no_bridge_marker");
   return w;
 }
 
@@ -274,6 +293,11 @@ export function validateRequest(requested: unknown, reason: unknown): string | n
   if (typeof reason !== "string" || reason.trim().length === 0) fail("request_reason.required");
   const r = reason.trim();
   if (r.length > LIMITS.requestReasonMaxLength) fail("request_reason.max_length");
+  // Same content rules as notes: the reason is stored in task_events and returned by get_task.
+  if (containsBridgeMarker(r)) fail("request_reason.no_bridge_marker");
+  if (containsUrl(r)) fail("request_reason.no_urls");
+  if (containsLongDigitRun(r)) fail("request_reason.no_long_digit_runs");
+  if (containsCurrency(r)) fail("request_reason.no_currency");
   return r;
 }
 

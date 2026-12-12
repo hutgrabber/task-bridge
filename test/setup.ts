@@ -9,6 +9,7 @@ beforeEach(async () => {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM task_events"),
     env.DB.prepare("DELETE FROM tasks"),
+    env.DB.prepare("DELETE FROM oauth_budget"),
     env.DB.prepare("DELETE FROM sqlite_sequence WHERE name = 'task_events'"),
   ]);
 });

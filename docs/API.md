@@ -211,8 +211,8 @@ line. Regular expressions for the Shortcut:
 
 | Purpose | Regular expression |
 |---|---|
-| Task id (join key) | `tb:([0-9A-HJKMNP-TV-Z]{26})` |
-| Revision | `rev:([0-9a-f]{12})` |
+| Task id (join key) | `\ntb:([0-9A-HJKMNP-TV-Z]{26})\nrev:[0-9a-f]{12}$` (anchor to the end; the server also rejects and defuses `tb:`/`rev:` anywhere else in notes, decision D20) |
+| Revision | `\nrev:([0-9a-f]{12})$` |
 
 The format is stable. If it ever has to change, a new prefix (`tb2:`) will be added and both
 supported during the migration.
