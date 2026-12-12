@@ -25,10 +25,10 @@ and deviations: `docs/DECISIONS.md`.
 | 1 Skeleton | Done | main, claude/backend |
 | Foundation (schema.ts, time.ts, DomainError, DECISIONS) | Done | claude/backend |
 | 7 Operations: deploy/health/backup workflows, custom domain | Done (untested on GitHub; needs secrets) | claude/backend |
-| 2 Domain core (db/, validate, priority, audit, locking) | In progress (subagent) | wt/domain |
-| 4a Mapping (src/mapping/*, config tunables) | Done, merged; D6 fix applied | claude/backend |
+| 2 Domain core (db/, validate, priority, audit, locking) | Done, merged | claude/backend |
+| 4a Mapping (src/mapping/*, config tunables) | Done, merged; D9 fix applied | claude/backend |
 | 3 Notion import script | In progress (subagent) | wt/import |
-| 5 research: OAuth provider + MCP library choice | In progress (subagent) | scratchpad FINDINGS.md (not durable; re-run if lost) |
+| 5 research: OAuth provider + MCP library choice | Done | docs/research/ |
 | 4b REST `/v1/pull`, `/v1/complete`, docs/API.md | Not started (needs 2 + 4a merged) | |
 | 5 Connector: OAuth + MCP tools + docs/CONNECTOR.md | Not started (needs 2 merged + research) | |
 | 6 Docs: SETUP, SHORTCUTS, UPDATER | Not started | |
@@ -49,4 +49,4 @@ and deviations: `docs/DECISIONS.md`.
 ## Known open items for Sparsh (collected for the morning report)
 - GitHub identity: commits are authored as `Claude <noreply@anthropic.com>` (container git config).
 - `wrangler.toml` `database_id` is a placeholder until `wrangler d1 create tasks-bridge`.
-- Deviations D2 (date-only storage), D3 (`requested_by_sparsh`), D6 (Urgent in rev) need review.
+- Deviations D2 (date-only storage), D3 (`requested_by_sparsh`), D9 (Urgent in rev), D10 (KV for OAuth), D11 (connector hardening) need review.

@@ -55,7 +55,57 @@ the server instructions forbid it. This is the same trust model CLAUDE.md alread
 `seq` is assigned inside the INSERT statement (`(SELECT COALESCE(MAX(seq), 0) + 1 FROM tasks)`)
 so it is atomic without a separate counter table.
 
-### D6. The revision hash includes the `Urgent` tag (deviation from section 8.6)
+### D5. Closing a user-locked task
+A connector actor may complete or cancel a user-locked task only with `requested_by_sparsh`
+(plus `request_reason`, recorded in the audit row as in D3). Exception: a kind `event` task
+whose `event_end_at` (or `due_at` if there is no end) has passed may be completed or canceled
+without it, because the updater job marks passed events done (section 9.5). The Shortcut actor
+may always close a task and sets `user_locked = 1` (Sparsh acted). Non-connector internal actors
+(`system`, `import`) are not subject to the lock. `reopen_task` always needs
+`requested_by_sparsh` and a reason, whoever calls it, and leaves the task user-locked.
+
+### D6. Canceled tasks also set `completed_at`
+Section 8.8 says the Shortcut cancels "with `completed_at`"; section 8.1 uses `updated_at` for
+canceled tasks in the closed window. Both hold: `cancelTask` sets `completed_at` to the cancel
+moment (so every closed row records when it closed), and `listForSync` still selects canceled
+rows by `updated_at` as 8.1 says. Reopen clears `completed_at`.
+Closing moments: date-only `completed_at`/`canceled_at` input becomes 12:00 local on that date
+(noon exists on every daylight-saving change day); moments in the future are clamped to now.
+
+### D7. Conditional event insert runs BEFORE the conditional update
+The audit pattern puts `INSERT INTO task_events ... SELECT ... WHERE EXISTS (SELECT 1 FROM tasks
+WHERE id = ? AND version = <old>)` before `UPDATE tasks ... WHERE id = ? AND version = <old>` in
+the same `db.batch`. Checking the NEW version after the update would be wrong when another writer
+already moved the row to that version: our update would not apply but the event would. Inside
+the batch's transaction both statements see the same row, so the event exists iff the update
+applied. The update uses `RETURNING *`; no returned row means a lost race (`version_conflict`
+for `updateTask`; append/complete/cancel/reopen re-read and retry up to 3 times, since the
+caller supplied no version).
+
+### D8. List due-date filters and other domain details
+- `due_before` / `due_after` are inclusive. Each task's due moment is compared as local wall time
+  (`YYYY-MM-DDTHH:MM:SS`): timed values use their first 19 characters; date-only values count as
+  `T23:59:59` that day (same rule as `effectiveDueInstant`). A date-only bound covers its whole day.
+  Offset inputs are converted to Chicago first. Caveat: during the repeated fall-back hour
+  (01:00-01:59 on the November change day) wall-time order can differ from instant order.
+  The same caveat applies to `listForSync` comparing stored timestamps as strings.
+- `text` search uses `LIKE ... ESCAPE '\'` with `%`, `_`, `\` escaped; case-insensitive for ASCII
+  only (SQLite's LIKE).
+- `limit` above 100 is capped at 100; non-integers or values below 1 are `bad_request`.
+- Create accepts open statuses only; kind `tracking` defaults to status `waiting`.
+- On update, field rules (title, notes, waiting_on, enums, dates, source_ref) run on the fields
+  being changed, cross-field rules (kind, status, event times) on the merged task, so legacy
+  imported values do not block unrelated edits. The status of a closed task changes only through
+  `reopenTask` (`forbidden` otherwise). The tracking rule applies only while the task is open.
+- Reopening a `tracking` task sets status `waiting` (its only allowed open status), not `not_started`.
+- `cancelTask` takes an optional `rawNoteLine` for internal callers (the Shortcut path uses
+  `thingsCanceledNoteLine(ctx)` = `Canceled in Things on <Mon D>.`); connector actors get
+  `bad_request`. Generated cancel and reopen lines are exempt from the 2,000-character notes cap
+  so a task with long notes can always be closed; `appendNote` enforces the cap.
+- URL detection for bare domains uses a fixed list of common top-level domains to avoid false
+  positives such as "Node.js"; an uncommon top-level domain can slip through.
+
+### D9. The revision hash includes the `Urgent` tag (deviation from section 8.6)
 Section 8.6 excludes `Urgent` from the revision hash because it depends on time. But the
 Shortcut only edits a Things item when the revision changes, so with that exclusion a task that
 becomes urgent after it was first synced never gets the `Urgent` tag (or the medium-to-`!!`
@@ -63,12 +113,12 @@ bump). The hash now covers the real tag set. Urgency flips at most a few times p
 (enters the window, later completed or no longer urgent), so the revision changes exactly when
 Things needs an edit and stays stable between runs otherwise. Found by the mapping subagent.
 
-### D7. OAuth state lives in Workers KV, not D1 (deviation from section 1.3)
+### D10. OAuth state lives in Workers KV, not D1 (deviation from section 1.3)
 Cloudflare's OAuth provider library hard-codes a KV binding (`OAUTH_KV`) and has no D1 option.
 Section 5.2 already allows KV ("KV is also free; justify the choice"); the justification is that
 the required library supports nothing else. Task data stays in D1.
 
-### D8. Connector stack and hardening
+### D11. Connector stack and hardening
 - Libraries: `@cloudflare/workers-oauth-provider` + `@modelcontextprotocol/server` (stateless
   `createMcpHandler`, no Durable Object) + `zod`. Not `agents` (see docs/research/connector-findings.md).
 - Dynamic client registration stays on (Claude needs it, or a manually entered client id), but

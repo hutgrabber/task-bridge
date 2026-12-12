@@ -14,7 +14,7 @@ includes).
 - Not `agents`: `McpAgent` is deprecated; its stateless helper wraps the SDK's own, pins an older
   SDK, needs `nodejs_compat`, and is 16 MB installed for the same bundle size.
 - Storage: Workers KV binding `OAUTH_KV` (hard-coded by the library; no D1 option). Deviation from
-  CLAUDE.md 1.3 ("oauth state" in D1); recorded as decision D7.
+  CLAUDE.md 1.3 ("oauth state" in D1); recorded as decision D10.
 - Bundle (dry run): 1522 KiB, 276 KiB gzip. Mostly zod, then the SDK, then the provider.
 
 ## Verified in the Workers runtime (prototype tests)
@@ -58,10 +58,10 @@ includes).
    (`https://tasks.hutlab.dev/mcp`); tokens are bound to it, so tests use that origin.
 2. Dynamic registration is unauthenticated and each registration is a KV write: an attacker can
    burn the daily free write quota and block sign-ins for the day (availability, not access).
-   Mitigations chosen in decision D8.
+   Mitigations chosen in decision D11.
 3. Never set `resolveExternalToken` (it would accept non-provider bearer tokens on `/mcp`).
 4. Compare `String(user.id)` to `ALLOWED_GITHUB_USER_ID` before `completeAuthorization`. GitHub
    needs a `User-Agent` header; the token exchange needs `Accept: application/json`.
 5. The prototype exposes `/v1/admin/revoke-grants` behind the REST bearer token. Not adopted: it
    would let anyone with the phone's token cut off the connector. Revocation is a local script
-   instead (decision D8).
+   instead (decision D11).

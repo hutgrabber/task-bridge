@@ -45,7 +45,7 @@ export async function mapTask(task: Task, now: Date, opts: MappingOptions): Prom
   const when = computeWhen(task, now, tz);
   const area = mapArea(task);
   const part = notesPart(task);
-  // The revision hashes the real tag set, Urgent included (decision D6), so a task that turns
+  // The revision hashes the real tag set, Urgent included (decision D9), so a task that turns
   // urgent gets one rev change and the Shortcut edits the Things item to add the tag.
   const tags = computeTags(task, now, tz);
   const rev = await computeRev({

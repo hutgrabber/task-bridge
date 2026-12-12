@@ -27,7 +27,7 @@ describe("revision hash (section 8.6)", () => {
     expect(await rev(base)).toMatch(/^[0-9a-f]{12}$/);
   });
 
-  it("tag order does not matter in computeRev, but Urgent does (decision D6)", async () => {
+  it("tag order does not matter in computeRev, but Urgent does (decision D9)", async () => {
     const input = { title: "t", notes: "", when: "anytime", deadline: null, area: null, status: "not_started" };
     const a = await computeRev({ ...input, tags: ["Bridge", "!!"] });
     expect(await computeRev({ ...input, tags: ["!!", "Bridge"] })).toBe(a);

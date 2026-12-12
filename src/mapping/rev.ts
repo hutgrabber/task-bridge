@@ -6,7 +6,7 @@ export interface RevInput {
   /** `when` before the overdue adjustment. */
   when: string;
   deadline: string | null;
-  /** Tags, including `Urgent` (decision D6); sorted here. */
+  /** Tags, including `Urgent` (decision D9); sorted here. */
   tags: readonly string[];
   area: string | null;
   status: string;
