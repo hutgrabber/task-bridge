@@ -10,7 +10,13 @@ export default defineConfig(async () => {
         wrangler: { configPath: "./wrangler.toml" },
         miniflare: {
           // Test-only fixtures. Not real credentials.
-          bindings: { BRIDGE_TOKEN: "test-fixture-token-0000", TEST_MIGRATIONS: migrations },
+          bindings: {
+            BRIDGE_TOKEN: "test-fixture-token-0000",
+            GITHUB_CLIENT_ID: "test-fixture-gh-client",
+            GITHUB_CLIENT_SECRET: "test-fixture-gh-secret",
+            ALLOWED_GITHUB_USER_ID: "1000001",
+            TEST_MIGRATIONS: migrations,
+          },
         },
       }),
     ],

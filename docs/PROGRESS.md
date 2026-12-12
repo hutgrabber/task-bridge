@@ -30,7 +30,7 @@ and deviations: `docs/DECISIONS.md`.
 | 3 Notion import script | Done, merged (live Notion API call unverified: network can't reach it) | claude/backend |
 | 5 research: OAuth provider + MCP library choice | Done | docs/research/ |
 | 4b REST `/v1/pull`, `/v1/complete`, docs/API.md | Done, merged | claude/backend |
-| 5 Connector: OAuth + MCP tools + docs/CONNECTOR.md | In progress (subagent) | wt/connector |
+| 5 Connector: OAuth + MCP tools + docs/CONNECTOR.md | Done, merged | claude/backend |
 | 6 Docs: SETUP, SHORTCUTS, UPDATER | Merged; 8 "confirm against" marks to resolve after connector merge | claude/backend |
 | 7b README (rotation, restore, free limits, risks) | Merged (same) | claude/backend |
 | Final: local end-to-end run | REST verified with wrangler dev (smoke, pull, complete x2); connector pending | |
